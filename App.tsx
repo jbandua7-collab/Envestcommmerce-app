@@ -89,32 +89,19 @@ const App: React.FC = () => {
     }
   };
 
-  const validateRegister = () => {
-    const e: Record<string, string> = {};
-    if (!regData.name.trim()) e.name = 'Nome obrigatório';
-    if (!regData.email.includes('@')) e.email = 'E-mail inválido';
-    if (regData.whatsapp.replace(/\D/g, '').length < 9) e.whatsapp = 'Mínimo 9 dígitos';
-    
-    if (Object.keys(e).length > 0) {
-      triggerError(e);
-      return false;
-    }
-    return true;
-  };
-
   const validatePayment = () => {
     const e: Record<string, string> = {};
     const phoneDigits = paymentData.phone.replace(/\D/g, '');
     const ibanDigits = paymentData.iban.replace(/\D/g, '');
 
     if (!phoneDigits.startsWith('9') || phoneDigits.length !== 9) {
-      e.phone = 'Telefone inválido (Ex: 9XXXXXXXX)';
+      e.phone = 'Telefone deve começar com 9 e ter 9 dígitos';
     }
     if (ibanDigits.length !== 21) {
-      e.iban = 'IBAN inválido (Deve conter 21 dígitos)';
+      e.iban = 'IBAN Angolano deve ter 21 dígitos numéricos';
     }
     if (!paymentData.reference.trim()) {
-      e.reference = 'Referência ou ID obrigatório';
+      e.reference = 'ID da Transação é obrigatório';
     }
 
     if (Object.keys(e).length > 0) {
@@ -136,276 +123,151 @@ const App: React.FC = () => {
     setIsLoggedIn(false);
     setAuthStep('login');
     setPassword('');
-    setRegData({ name: '', email: '', whatsapp: '' });
-    setPaymentData({ phone: '', iban: '', reference: '' });
   };
 
-  const getPlanIcon = (id: string) => {
-    switch (id) {
-      case 'basic': return <Package className="w-8 h-8" />;
-      case 'plus': return <Rocket className="w-8 h-8" />;
-      case 'premium': return <Crown className="w-8 h-8" />;
-      default: return <Zap className="w-8 h-8" />;
-    }
-  };
-
-  if (!isLoggedIn) {
-    return (
-      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center p-6 font-inter overflow-hidden relative">
-        <div className={`w-full transition-all ${shake ? 'animate-shake' : ''}`}>
-          {authStep === 'login' && (
-            <div className="max-w-md mx-auto bg-[#1e293b] rounded-[2.5rem] border border-slate-700 p-10 shadow-2xl">
-              <div className="flex flex-col items-center mb-10 text-center">
-                <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-blue-600/20">
-                  <Zap className="w-8 h-8 text-white" fill="white" />
+  return (
+    <div className="min-h-screen bg-[#0f172a] text-white font-inter relative overflow-x-hidden">
+      {!isLoggedIn ? (
+        <div className="min-h-screen flex items-center justify-center p-6">
+          <div className={`w-full max-w-4xl transition-all ${shake ? 'animate-shake' : ''}`}>
+            
+            {/* Passo: Login */}
+            {authStep === 'login' && (
+              <div className="max-w-md mx-auto bg-[#1e293b] rounded-[2.5rem] border border-slate-700 p-10 shadow-2xl">
+                <div className="flex flex-col items-center mb-10 text-center">
+                  <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-blue-600/20">
+                    <Zap size={32} fill="white" />
+                  </div>
+                  <h1 className="text-2xl font-black uppercase italic">Envestcommmer</h1>
+                  <p className="text-slate-500 text-[9px] font-black uppercase tracking-widest">Painel Administrativo</p>
                 </div>
-                <h1 className="text-2xl font-black text-white uppercase italic">Envestcommmer</h1>
-                <p className="text-slate-500 text-[9px] font-black uppercase tracking-widest">Painel Administrativo</p>
+                <div className="space-y-6">
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+                    <input 
+                      type="password" 
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Palavra-passe"
+                      className="w-full bg-[#0f172a] border border-slate-700 rounded-2xl pl-12 pr-4 py-4 focus:ring-2 focus:ring-blue-500/30 outline-none"
+                    />
+                  </div>
+                  {errors.login && <p className="text-red-500 text-[10px] font-bold text-center uppercase">{errors.login}</p>}
+                  <button onClick={handleLogin} className="w-full py-5 bg-blue-600 hover:bg-blue-500 rounded-2xl font-black uppercase shadow-xl transition-all">Entrar</button>
+                  <button onClick={() => setAuthStep('register')} className="w-full text-slate-500 text-[10px] font-black uppercase tracking-widest">Criar Nova Conta</button>
+                </div>
               </div>
+            )}
 
-              <div className="space-y-6">
-                <div className="relative">
-                  <Lock className={`absolute left-4 top-1/2 -translate-y-1/2 ${errors.login ? 'text-red-500' : 'text-slate-500'}`} size={18} />
-                  <input 
-                    type="password" 
-                    value={password}
-                    onChange={(e) => { setPassword(e.target.value); setErrors({}); }}
-                    placeholder="Palavra-passe"
-                    className={`w-full bg-[#0f172a] border rounded-2xl pl-12 pr-4 py-4 text-white focus:outline-none transition-all ${errors.login ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/30'}`}
-                  />
+            {/* Passo: Seleção de Plano */}
+            {authStep === 'plan' && (
+              <div className="animate-in fade-in zoom-in-95 duration-500">
+                <div className="text-center mb-12">
+                  <h2 className="text-4xl font-black uppercase italic mb-2 tracking-tighter">Escolha o seu Poder</h2>
+                  <p className="text-slate-400">Pague via BFA e ative sua automação em minutos.</p>
                 </div>
-                {errors.login && <p className="text-[10px] text-red-500 font-bold uppercase text-center">{errors.login}</p>}
-
-                <button onClick={handleLogin} className="w-full py-5 bg-blue-600 hover:bg-blue-500 rounded-2xl font-black text-white shadow-xl shadow-blue-600/20 flex items-center justify-center gap-3 transition-all">
-                  Entrar <ArrowRight size={18} />
-                </button>
-                <button onClick={() => setAuthStep('register')} className="w-full py-4 text-slate-400 text-[10px] font-black uppercase tracking-widest hover:text-white">Criar Nova Conta</button>
-              </div>
-            </div>
-          )}
-
-          {authStep === 'register' && (
-            <div className="max-w-md mx-auto bg-[#1e293b] rounded-[2.5rem] border border-slate-700 p-10 shadow-2xl">
-              <h2 className="text-xl font-black mb-8 uppercase text-center">Registo de Loja</h2>
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <input type="text" placeholder="Nome da Loja" value={regData.name} onChange={e => setRegData({...regData, name: e.target.value})} className={`w-full bg-[#0f172a] border rounded-2xl px-5 py-4 text-sm outline-none ${errors.name ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/20'}`} />
-                  {errors.name && <p className="text-[9px] text-red-500 font-bold uppercase ml-2">{errors.name}</p>}
-                </div>
-                <div className="space-y-1">
-                  <input type="email" placeholder="E-mail" value={regData.email} onChange={e => setRegData({...regData, email: e.target.value})} className={`w-full bg-[#0f172a] border rounded-2xl px-5 py-4 text-sm outline-none ${errors.email ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/20'}`} />
-                  {errors.email && <p className="text-[9px] text-red-500 font-bold uppercase ml-2">{errors.email}</p>}
-                </div>
-                <div className="space-y-1">
-                  <input type="tel" placeholder="WhatsApp (9XXXXXXXX)" value={regData.whatsapp} onChange={e => setRegData({...regData, whatsapp: e.target.value})} className={`w-full bg-[#0f172a] border rounded-2xl px-5 py-4 text-sm outline-none ${errors.whatsapp ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/20'}`} />
-                  {errors.whatsapp && <p className="text-[9px] text-red-500 font-bold uppercase ml-2">{errors.whatsapp}</p>}
-                </div>
-                <button onClick={() => validateRegister() && setAuthStep('plan')} className="w-full py-5 bg-blue-600 rounded-2xl font-black uppercase text-sm shadow-xl shadow-blue-600/20 mt-4">Próximo Passo</button>
-                <button onClick={() => setAuthStep('login')} className="w-full text-slate-500 text-[10px] font-black uppercase mt-4">Voltar</button>
-              </div>
-            </div>
-          )}
-
-          {authStep === 'plan' && (
-            <div className="max-w-7xl mx-auto animate-in fade-in duration-700 py-12 px-4">
-              <div className="text-center mb-16">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600/10 border border-blue-500/20 rounded-full mb-4">
-                  <Star className="w-4 h-4 text-blue-400 fill-blue-400" />
-                  <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Nossos Planos</span>
-                </div>
-                <h2 className="text-4xl md:text-5xl font-black uppercase italic tracking-tighter mb-4">Invista no seu Crescimento</h2>
-                <p className="text-slate-400 max-w-xl mx-auto font-medium text-sm">Escolha a potência ideal para automatizar as suas vendas no WhatsApp hoje mesmo.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {PLANS.map((p) => {
-                  const isSelected = selectedPlan.id === p.id;
-                  const isPopular = p.id === 'plus';
-
-                  return (
-                    <div 
-                      key={p.id} 
-                      onClick={() => setSelectedPlan(p)}
-                      className={`relative bg-[#1e293b] border-2 rounded-[3rem] p-10 flex flex-col cursor-pointer transition-all duration-300 hover:scale-[1.02] ${isSelected ? 'border-blue-500 ring-8 ring-blue-500/5 shadow-2xl' : 'border-slate-700 hover:border-slate-600 shadow-xl'}`}
-                    >
-                      {isPopular && (
-                        <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[10px] font-black px-6 py-2 rounded-full uppercase tracking-widest shadow-lg whitespace-nowrap">
-                          Mais Popular
-                        </div>
-                      )}
-
-                      <div className="flex justify-between items-start mb-8">
-                        <div className={`p-4 rounded-3xl ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                          {getPlanIcon(p.id)}
-                        </div>
-                        {isSelected && (
-                          <div className="bg-blue-500 rounded-full p-1 shadow-lg shadow-blue-500/30">
-                            <Check className="w-5 h-5 text-white" />
-                          </div>
-                        )}
-                      </div>
-
-                      <h3 className="text-xl font-black uppercase tracking-tight mb-2 italic">{p.name}</h3>
-                      <div className="flex items-baseline gap-1 mb-8">
-                        <span className="text-4xl font-black text-white">{p.price}</span>
-                        <span className="text-slate-500 text-sm font-bold uppercase">/mês</span>
-                      </div>
-
-                      <ul className="space-y-4 mb-12 flex-1">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {PLANS.map(p => (
+                    <div key={p.id} onClick={() => setSelectedPlan(p)} className={`bg-[#1e293b] p-8 rounded-[2.5rem] border-2 cursor-pointer transition-all ${selectedPlan.id === p.id ? 'border-blue-500 ring-8 ring-blue-500/5 shadow-2xl' : 'border-slate-700 hover:border-slate-600'}`}>
+                      <h3 className="text-xl font-black uppercase italic mb-4">{p.name}</h3>
+                      <p className="text-3xl font-black mb-6">{p.price}</p>
+                      <ul className="space-y-3 mb-8">
                         {p.features.map((f, i) => (
-                          <li key={i} className="flex items-center gap-3">
-                            <div className={`shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${isSelected ? 'bg-blue-500/10 text-blue-400' : 'bg-slate-800 text-slate-500'}`}>
-                              <CheckCircle2 size={14} />
-                            </div>
-                            <span className="text-xs font-bold text-slate-300 uppercase tracking-tight">{f}</span>
+                          <li key={i} className="flex items-center gap-2 text-xs font-bold text-slate-400">
+                            <CheckCircle2 size={14} className="text-blue-500" /> {f}
                           </li>
                         ))}
                       </ul>
-
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); setSelectedPlan(p); setAuthStep('payment'); }} 
-                        className={`w-full py-5 rounded-2xl font-black text-xs uppercase tracking-widest transition-all ${isSelected ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-xl shadow-blue-600/30 active:scale-95' : 'bg-slate-800 hover:bg-slate-750 text-slate-400'}`}
-                      >
-                        Começar Agora
-                      </button>
+                      <button onClick={() => setAuthStep('payment')} className={`w-full py-4 rounded-xl font-black uppercase text-[10px] tracking-widest ${selectedPlan.id === p.id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-500'}`}>Selecionar</button>
                     </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-16 text-center">
-                <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.4em] mb-4">Pagamento 100% Seguro via BFA em Angola</p>
-                <div className="flex justify-center gap-8 opacity-30 grayscale">
-                  <ShieldCheck size={40} className="text-slate-400" />
-                  <Zap size={40} className="text-slate-400" />
-                  <CheckCircle2 size={40} className="text-slate-400" />
+                  ))}
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {authStep === 'payment' && (
-            <div className="max-w-xl mx-auto bg-[#1e293b] rounded-[2.5rem] border border-slate-700 p-10 shadow-2xl animate-in fade-in zoom-in-95 duration-500">
-               <div className="flex items-center gap-4 mb-8">
-                 <div className="p-4 bg-blue-500/10 rounded-2xl text-blue-400">
-                    <CreditCard size={32} />
-                 </div>
-                 <h2 className="text-xl font-black uppercase italic tracking-tighter">Dados para Pagamento</h2>
-               </div>
-               
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                 <div className="bg-[#0f172a] p-6 rounded-3xl border border-slate-700 space-y-4">
-                    <div className="border-b border-slate-800 pb-3">
-                      <span className="text-[9px] font-black text-slate-500 uppercase block tracking-widest">Titular da Conta (BFA)</span>
-                      <span className="text-sm font-black text-white uppercase italic">José Bandua Candieiro Cassindula</span>
+            {/* Passo: Pagamento Angolano */}
+            {authStep === 'payment' && (
+              <div className="max-w-2xl mx-auto bg-[#1e293b] rounded-[2.5rem] border border-slate-700 p-10 shadow-2xl animate-in slide-in-from-bottom-8 duration-500">
+                <h2 className="text-2xl font-black uppercase italic mb-8 flex items-center gap-3">
+                  <CreditCard className="text-blue-500" /> Dados de Depósito BFA
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                  <div className="bg-[#0f172a] p-6 rounded-3xl border border-slate-700 space-y-4">
+                    <div>
+                      <span className="text-[9px] font-black text-slate-500 uppercase block tracking-widest">Titular</span>
+                      <span className="text-sm font-black text-white italic">José Bandua Cassindula</span>
                     </div>
                     <div>
-                      <span className="text-[9px] font-black text-slate-500 uppercase block tracking-widest">IBAN</span>
+                      <span className="text-[9px] font-black text-slate-500 uppercase block tracking-widest">IBAN BFA</span>
                       <span className="text-xs font-mono font-bold text-slate-200">AO06 0000 4773 3488 3010 5</span>
                     </div>
-                    <div className="bg-emerald-500/5 p-4 rounded-2xl border border-emerald-500/20">
-                      <span className="text-[9px] font-black text-emerald-500 uppercase block tracking-widest mb-1">BFA Express</span>
-                      <span className="text-lg font-mono font-bold text-emerald-400">937 401 670</span>
-                    </div>
-                 </div>
-
-                 <div className="space-y-4">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Seus dados de confirmação</p>
-                    
-                    <div className="space-y-1">
-                      <div className="relative">
-                        <Smartphone className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${paymentData.phone ? (errors.phone ? 'text-red-500' : 'text-emerald-500') : 'text-slate-500'}`} />
-                        <input 
-                          type="tel" 
-                          placeholder="Telemóvel do Envio (9XXXXXXXX)" 
-                          value={paymentData.phone}
-                          onChange={(e) => { setPaymentData({...paymentData, phone: e.target.value}); setErrors({}); }}
-                          className={`w-full bg-[#0f172a] border rounded-2xl pl-10 pr-4 py-3 text-xs outline-none transition-all ${errors.phone ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/20 text-white'}`}
-                        />
-                      </div>
-                      {errors.phone && <p className="text-[9px] text-red-500 font-bold uppercase ml-2">{errors.phone}</p>}
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="relative">
-                        <FileText className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${paymentData.iban ? (errors.iban ? 'text-red-500' : 'text-emerald-500') : 'text-slate-500'}`} />
-                        <input 
-                          type="text" 
-                          placeholder="Seu IBAN (21 dígitos)" 
-                          value={paymentData.iban}
-                          onChange={(e) => { setPaymentData({...paymentData, iban: e.target.value}); setErrors({}); }}
-                          className={`w-full bg-[#0f172a] border rounded-2xl pl-10 pr-4 py-3 text-xs outline-none transition-all ${errors.iban ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/20 text-white'}`}
-                        />
-                      </div>
-                      {errors.iban && <p className="text-[9px] text-red-500 font-bold uppercase ml-2">{errors.iban}</p>}
-                    </div>
-
-                    <div className="space-y-1">
+                  </div>
+                  <div className="space-y-4">
+                    <div className="relative">
+                      <Smartphone className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${paymentData.phone.length === 9 ? 'text-emerald-500' : 'text-slate-500'}`} />
                       <input 
-                        type="text" 
-                        placeholder="Ref. / ID da Transação" 
-                        value={paymentData.reference}
-                        onChange={(e) => { setPaymentData({...paymentData, reference: e.target.value}); setErrors({}); }}
-                        className={`w-full bg-[#0f172a] border rounded-2xl px-4 py-3 text-xs outline-none transition-all ${errors.reference ? 'border-red-500 bg-red-500/5' : 'border-slate-700 focus:ring-2 focus:ring-blue-500/20 text-white'}`}
+                        placeholder="Telefone do Envio (9XXXXXXXX)"
+                        value={paymentData.phone}
+                        onChange={e => setPaymentData({...paymentData, phone: e.target.value.replace(/\D/g, '').slice(0,9)})}
+                        className={`w-full bg-[#0f172a] border rounded-xl pl-10 py-3 text-xs outline-none ${errors.phone ? 'border-red-500' : 'border-slate-700'}`}
                       />
-                      {errors.reference && <p className="text-[9px] text-red-500 font-bold uppercase ml-2">{errors.reference}</p>}
                     </div>
-                 </div>
-               </div>
-
-               <button 
-                onClick={handleSendComprovativo} 
-                className="w-full py-5 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-black uppercase text-sm shadow-xl shadow-emerald-600/20 transition-all active:scale-95 flex items-center justify-center gap-3"
-               >
-                 <Upload size={18} /> Enviar Comprovativo
-               </button>
-               <button onClick={() => setAuthStep('plan')} className="w-full text-slate-500 text-[10px] font-black uppercase mt-6 hover:text-white transition-colors">Alterar Plano</button>
-            </div>
-          )}
-
-          {authStep === 'pending' && (
-            <div className="max-w-md mx-auto text-center bg-[#1e293b] p-12 rounded-[3rem] border border-slate-700 shadow-2xl">
-               <div className="w-24 h-24 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-8 border border-emerald-500/20">
-                 <Clock className="text-emerald-500 animate-spin-slow" size={48} />
-               </div>
-               <h2 className="text-2xl font-black uppercase mb-4 italic tracking-tighter">Em Validação</h2>
-               <p className="text-slate-400 text-sm leading-relaxed italic">O seu acesso será liberado em até 60 minutos. A nossa equipa está a conferir o depósito em Luanda.</p>
-               <button onClick={handleLogout} className="mt-12 text-[10px] font-black uppercase text-slate-500 hover:text-white transition-colors tracking-widest">Voltar ao Início</button>
-            </div>
-          )}
-        </div>
-
-        {/* Toast Notification */}
-        {showToast && (
-          <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-bottom-10 fade-in duration-500">
-            <div className="bg-[#1e293b] border border-emerald-500/30 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 min-w-[320px]">
-              <div className="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-500">
-                <CheckCircle2 size={24} />
+                    <div className="relative">
+                      <FileText className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${paymentData.iban.length === 21 ? 'text-emerald-500' : 'text-slate-500'}`} />
+                      <input 
+                        placeholder="Seu IBAN (21 dígitos)"
+                        value={paymentData.iban}
+                        onChange={e => setPaymentData({...paymentData, iban: e.target.value.replace(/\D/g, '').slice(0,21)})}
+                        className={`w-full bg-[#0f172a] border rounded-xl pl-10 py-3 text-xs outline-none ${errors.iban ? 'border-red-500' : 'border-slate-700'}`}
+                      />
+                    </div>
+                    <input 
+                      placeholder="Ref. Transação / ID"
+                      value={paymentData.reference}
+                      onChange={e => setPaymentData({...paymentData, reference: e.target.value})}
+                      className={`w-full bg-[#0f172a] border rounded-xl px-4 py-3 text-xs outline-none ${errors.reference ? 'border-red-500' : 'border-slate-700'}`}
+                    />
+                  </div>
+                </div>
+                <button onClick={handleSendComprovativo} className="w-full py-5 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-black uppercase shadow-xl transition-all flex items-center justify-center gap-3">
+                  <Upload size={18} /> Enviar Comprovativo
+                </button>
               </div>
-              <div className="flex-1">
-                <p className="text-white text-xs font-black uppercase tracking-tight">Sucesso</p>
-                <p className="text-slate-400 text-[10px] font-medium leading-tight">Comprovativo enviado com sucesso. Aguarde a validação.</p>
+            )}
+
+            {/* Passo: Pendente */}
+            {authStep === 'pending' && (
+              <div className="max-w-md mx-auto text-center bg-[#1e293b] p-12 rounded-[3rem] border border-slate-700 shadow-2xl">
+                <Clock className="text-emerald-500 mx-auto mb-6 animate-pulse" size={64} />
+                <h2 className="text-2xl font-black uppercase mb-4 italic">Em Validação</h2>
+                <p className="text-slate-400 text-sm">O seu acesso será liberado em até 60 minutos após a conferência em Luanda.</p>
+                <button onClick={handleLogout} className="mt-8 text-xs font-black text-slate-500 uppercase tracking-widest">Voltar</button>
               </div>
-              <button onClick={() => setShowToast(false)} className="text-slate-500 hover:text-white">
-                <X size={16} />
-              </button>
-            </div>
+            )}
           </div>
-        )}
-      </div>
-    );
-  }
+        </div>
+      ) : (
+        <Layout role={role} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} status={paymentStatus} planName={selectedPlan.name}>
+          <div className="pb-20">
+            {activeTab === 'dashboard' && <Dashboard role={role} plan={selectedPlan} />}
+            {activeTab === 'funnels' && <FunnelBuilder plan={selectedPlan} />}
+            {activeTab === 'messages' && <MessageLogs role={role} />}
+            {activeTab === 'stores' && role === UserRole.OWNER && <StoreManagement />}
+            {activeTab === 'settings' && <Settings role={role} />}
+          </div>
+        </Layout>
+      )}
 
-  return (
-    <Layout role={role} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} status={paymentStatus} planName={selectedPlan.name}>
-      <div className="pb-20">
-        {activeTab === 'dashboard' && <Dashboard role={role} plan={selectedPlan} />}
-        {activeTab === 'funnels' && <FunnelBuilder plan={selectedPlan} />}
-        {activeTab === 'messages' && <MessageLogs role={role} />}
-        {activeTab === 'stores' && role === UserRole.OWNER && <StoreManagement />}
-        {activeTab === 'settings' && <Settings role={role} />}
-      </div>
-    </Layout>
+      {/* Global Toast */}
+      {showToast && (
+        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-bottom-10 duration-500">
+          <div className="bg-[#1e293b] border border-emerald-500/30 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4">
+            <CheckCircle2 className="text-emerald-500" size={24} />
+            <p className="text-xs font-bold uppercase tracking-tight">Comprovativo enviado com sucesso. Aguarde a validação.</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 
