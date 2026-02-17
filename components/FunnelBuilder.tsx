@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Plus, 
   Trash2, 
@@ -18,7 +18,8 @@ import {
   ChevronRight,
   ChevronLeft,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import { FunnelStep, MessageType, Plan } from '../types';
 import { humanizeMessage } from '../services/geminiService';
@@ -32,6 +33,7 @@ const FunnelBuilder: React.FC<FunnelBuilderProps> = ({ plan }) => {
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishStatus, setPublishStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [validationErrors, setValidationErrors] = useState<Set<string>>(new Set());
+  const [showPlanErrorToast, setShowPlanErrorToast] = useState(false);
   
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [steps, setSteps] = useState<FunnelStep[]>([
@@ -42,7 +44,10 @@ const FunnelBuilder: React.FC<FunnelBuilderProps> = ({ plan }) => {
   const isMediaAllowed = (type: MessageType) => plan.allowedMedias.includes(type);
 
   const addStep = (type: MessageType) => {
-    if (!isMediaAllowed(type)) return;
+    if (!isMediaAllowed(type)) {
+      setShowPlanErrorToast(true);
+      return;
+    }
     const newId = Date.now().toString();
     setSteps([...steps, { id: newId, type, content: '', delay: 1 }]);
     
@@ -63,6 +68,13 @@ const FunnelBuilder: React.FC<FunnelBuilderProps> = ({ plan }) => {
       }
     }, 100);
   };
+
+  useEffect(() => {
+    if (showPlanErrorToast) {
+      const timer = setTimeout(() => setShowPlanErrorToast(false), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [showPlanErrorToast]);
 
   const updateStep = (id: string, updates: Partial<FunnelStep>) => {
     setSteps(steps.map(s => s.id === id ? { ...s, ...updates } : s));
@@ -146,7 +158,7 @@ const FunnelBuilder: React.FC<FunnelBuilderProps> = ({ plan }) => {
       {/* Header Fixo */}
       <div className="flex justify-between items-center bg-[#1e293b]/80 backdrop-blur-xl p-8 rounded-[2.5rem] border border-slate-700/50 shadow-2xl">
         <div className="flex items-center gap-6">
-          <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-600/30 border border-blue-400/20">
+          <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-600/20 border border-blue-400/20">
             <Zap className="text-white" size={28} fill="white" />
           </div>
           <div>
@@ -350,8 +362,7 @@ const FunnelBuilder: React.FC<FunnelBuilderProps> = ({ plan }) => {
               <button
                 key={btn.type}
                 onClick={() => addStep(btn.type)}
-                disabled={!allowed}
-                className={`group relative flex items-center gap-3 px-6 py-3.5 rounded-full transition-all active:scale-95 ${allowed ? 'bg-slate-800 hover:bg-slate-700 border border-slate-700/50' : 'bg-slate-900/50 opacity-40 cursor-not-allowed border border-transparent'}`}
+                className={`group relative flex items-center gap-3 px-6 py-3.5 rounded-full transition-all active:scale-95 ${allowed ? 'bg-slate-800 hover:bg-slate-700 border border-slate-700/50' : 'bg-slate-900/50 border border-transparent opacity-80'}`}
               >
                 <div className={`${allowed ? `text-${btn.color}-400` : 'text-slate-600'}`}>{btn.icon}</div>
                 <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 group-hover:text-white">{btn.label}</span>
@@ -361,6 +372,24 @@ const FunnelBuilder: React.FC<FunnelBuilderProps> = ({ plan }) => {
           })}
         </div>
       </div>
+
+      {/* Toast de Erro de Plano */}
+      {showPlanErrorToast && (
+        <div className="fixed bottom-32 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-bottom-5 fade-in duration-400">
+          <div className="bg-[#1e293b] border border-red-500/30 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 min-w-[320px]">
+            <div className="w-10 h-10 bg-red-500/20 rounded-xl flex items-center justify-center text-red-500">
+              <AlertCircle size={24} />
+            </div>
+            <div className="flex-1">
+              <p className="text-white text-xs font-black uppercase tracking-tight">Bloqueio de Plano</p>
+              <p className="text-slate-400 text-[10px] font-medium leading-tight">Este tipo de mídia não é permitido pelo seu plano.</p>
+            </div>
+            <button onClick={() => setShowPlanErrorToast(false)} className="text-slate-500 hover:text-white transition-colors">
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
 
       <style>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }
