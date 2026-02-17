@@ -1,0 +1,8 @@
+{
+  "name": "Envestcommmer",
+  "description": "Uma plataforma avançada de gestão de funis automáticos para WhatsApp, permitindo respostas humanizadas em texto, áudio, imagem e vídeo através de gatilhos inteligentes.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
